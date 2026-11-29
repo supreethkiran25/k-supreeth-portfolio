@@ -41,6 +41,11 @@ nav.top{display:flex;justify-content:space-between;align-items:center;gap:12px;p
 .avi{position:relative;overflow:hidden;aspect-ratio:1;background:#24252a}
 .avi img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 .avi::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+#portrait-particles{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+#hero.portrait-forming .avi img{opacity:0}
+#hero.portrait-forming .av::before{opacity:0}
+#hero.portrait-forming .avi{background:transparent}
+#hero.portrait-forming .avi::after{opacity:0}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.av:hover img{transform:scale(1.03)}}
 @media(max-width:600px){
   .hero2{align-items:start;min-height:calc(100svh - 76px);padding:112px 0 calc(78px + env(safe-area-inset-bottom,0px))}
@@ -416,6 +421,102 @@ addEventListener('scroll',function(){pr();act()},{passive:true});pr();act();
 if(RM||!window.IntersectionObserver)return;
 var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);e.target.classList.add('in');setTimeout(function(){e.target.classList.remove('rv','in')},1000)}})},{threshold:.1});
 document.querySelectorAll('.card:not(.stx),.ed>div').forEach(function(el){if(el.getBoundingClientRect().top>innerHeight){el.classList.add('rv');io.observe(el)}})})();
+</script>
+
+<script>
+(function(){
+  if ((location.hash && location.hash !== '#hero') ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const hero = document.getElementById('hero');
+  const portrait = hero.querySelector('.avi img');
+
+  function start(){
+    if (document.hidden || scrollY > 100 || !portrait.naturalWidth) return;
+    const rect = portrait.getBoundingClientRect();
+    const compact = innerWidth <= 600;
+    const wordmarkY = compact ? rect.top - 52 : innerHeight * .325;
+    const spread = Math.min(innerWidth * .4, compact ? 160 : 340);
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const sample = document.createElement('canvas');
+    const pixels = sample.getContext('2d', {willReadFrequently:true});
+    if (!ctx || !pixels || !rect.width || !rect.height) return;
+
+    const detail = compact ? 53 : 66;
+    sample.width = sample.height = detail;
+    const side = Math.min(portrait.naturalWidth, portrait.naturalHeight);
+    pixels.drawImage(portrait, (portrait.naturalWidth-side)*.5,
+      (portrait.naturalHeight-side)*.4, side, side, 0, 0, detail, detail);
+    const rgb = pixels.getImageData(0,0,detail,detail).data;
+    const points = [];
+    const step = rect.width / detail;
+    for (let row=0; row<detail; row++){
+      for (let column=0; column<detail; column++){
+        const x = (column+.5)/detail;
+        const y = (row+.5)/detail;
+        if (x/.17+y/.18<1 || (1-x)/.23+(1-y)/.24<1) continue;
+        const i = (row*detail+column)*4;
+        points.push({
+          x:rect.left+x*rect.width, y:rect.top+y*rect.height,
+          fromX:innerWidth/2+(Math.random()*2-1)*spread,
+          fromY:wordmarkY+(Math.random()-.5)*38,
+          arc:(Math.random()-.5)*Math.min(170,innerWidth*.33),
+          delay:Math.random()*.27, size:step*(.30+Math.random()*.24),
+          color:'rgb('+rgb[i]+','+rgb[i+1]+','+rgb[i+2]+')',
+          spark:Math.random()<.16?'#caff26':'#f1f0e6'
+        });
+      }
+    }
+
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    canvas.id = 'portrait-particles';
+    canvas.width = innerWidth*dpr;
+    canvas.height = innerHeight*dpr;
+    canvas.setAttribute('aria-hidden','true');
+    ctx.scale(dpr,dpr);
+    document.body.appendChild(canvas);
+    hero.classList.add('portrait-forming');
+
+    let frameId;
+    function finish(){
+      cancelAnimationFrame(frameId);
+      canvas.remove();
+      portrait.style.removeProperty('opacity');
+      hero.classList.remove('portrait-forming');
+      removeEventListener('resize',finish);
+      removeEventListener('scroll',onScroll);
+    }
+    function onScroll(){if (scrollY > 100) finish();}
+    addEventListener('resize',finish,{once:true});
+    addEventListener('scroll',onScroll,{passive:true});
+    const startTime = performance.now();
+    function draw(now){
+      const progress = (now-startTime)/1450;
+      if (progress>=1 || document.hidden){finish();return;}
+      const blend = Math.max(0,(progress-.72)/.28);
+      portrait.style.opacity = String(blend);
+      ctx.clearRect(0,0,innerWidth,innerHeight);
+      ctx.globalAlpha = Math.min(1,progress*14)*(1-blend);
+      for (const p of points){
+        const t = Math.max(0,Math.min(1,(progress-p.delay)/.54));
+        if (!t) continue;
+        const eased = 1-Math.pow(1-t,3);
+        const x = p.fromX+(p.x-p.fromX)*eased+Math.sin(eased*Math.PI)*p.arc;
+        const y = p.fromY+(p.y-p.fromY)*eased;
+        ctx.fillStyle = t>.63?p.color:p.spark;
+        ctx.beginPath();
+        ctx.arc(x,y,p.size,0,Math.PI*2);
+        ctx.fill();
+      }
+      frameId=requestAnimationFrame(draw);
+    }
+    frameId=requestAnimationFrame(draw);
+  }
+
+  if (portrait.complete) start();
+  else portrait.addEventListener('load',start,{once:true});
+})();
 </script>
 
 </body></html>
