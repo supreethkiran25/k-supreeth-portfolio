@@ -43,13 +43,22 @@ nav.top{display:flex;justify-content:space-between;align-items:center;gap:12px;p
 .avi::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.av:hover img{transform:scale(1.03)}}
 @media(max-width:600px){
-  .hero2{min-height:calc(100svh - 65px);padding:clamp(98px,17svh,145px) 0 88px}
+  .hero2{align-items:start;min-height:calc(100svh - 76px);padding:112px 0 calc(78px + env(safe-area-inset-bottom,0px))}
   .hb{grid-template-columns:minmax(0,1fr);grid-template-areas:"portrait" "copy";gap:23px}
-  .av{width:min(71vw,300px)}
+  .av{width:min(69vw,290px)}
   .av::before{inset:-7px -8px 8px 8px}
   .hero-role{margin-bottom:9px}
   .hero-title{font-size:clamp(40px,10.5vw,64px);margin-bottom:18px}
   .hero-title span{display:inline}
+}
+@media(max-width:360px){
+  nav.top{gap:6px;flex-wrap:nowrap}
+  nav.top .row{gap:5px;flex-wrap:nowrap}
+  nav.top .btn.s{padding-inline:9px}
+  .logo-w{white-space:nowrap}
+  .hero2{padding-top:100px}
+  .av{width:min(65vw,222px)}
+  .hb{gap:18px}
 }
 /* bands */
 .mq{border-block:1px solid var(--bd);overflow:hidden;white-space:nowrap;background:rgba(8,8,12,.55);backdrop-filter:blur(10px)}
@@ -279,10 +288,13 @@ var st=[],cur=0,dim=1,tgt=0,tsh=[0,.6],csh=[0,.6],ts=1.4,cs=1.4,mx=[0,0],mo=0,tm
 function smooth(a,b,x){x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)}
 function lerp(a,b,t){return a+(b-a)*t}
 function size(){W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;gl.viewport(0,0,cv.width,cv.height);mob=W<780;layout()}
-function layout(){st=['hero','calyxo','loop','peak','contact'].map(function(id){var r=document.getElementById(id).getBoundingClientRect();return r.top+scrollY+r.height/2})}
+var mobileWordmarkY=0;
+function layout(){mobileWordmarkY=document.querySelector('#hero .av').getBoundingClientRect().top+scrollY-52;st=['hero','calyxo','loop','peak','contact'].map(function(id){var r=document.getElementById(id).getBoundingClientRect();return r.top+scrollY+r.height/2})}
 function map(){var vh=innerHeight,yc=scrollY+vh/2,n=st.length,p,i=0,e=0;
-var SH=mob?[[0,.70],[0,.55],[0,.55],[0,.55],[0,.85]]:[[0,.70],[1.05,0],[1.05,0],[1.05,0],[1.2,0]];
-var SC=mob?[.5,.5,.5,.5,.35]:[1.05,.72,.72,.72,.6];
+var compactHero=W<=600;
+var heroShift=compactHero?2-4*(mobileWordmarkY-scrollY)/vh:.70;
+var SH=mob?[[0,heroShift],[0,.55],[0,.55],[0,.55],[0,.85]]:[[0,.70],[1.05,0],[1.05,0],[1.05,0],[1.2,0]];
+var SC=mob?[compactHero?Math.min(.57,1.02*W/vh):.5,.5,.5,.5,.35]:[1.05,.72,.72,.72,.6];
 if(yc<=st[0]){i=0;e=0}else if(yc>=st[n-1]){i=n-2;e=1}else{for(i=0;i<n-1;i++)if(yc<st[i+1]){e=smooth(.3,.7,(yc-st[i])/(st[i+1]-st[i]));break}}
 tgt=i+e;tsh=[lerp(SH[i][0],SH[i+1][0],e),lerp(SH[i][1],SH[i+1][1],e)];ts=lerp(SC[i],SC[i+1],e);
 var after=yc-st[3],to=st[4]-yc,d=1;if(after>.7*vh&&to>1.2*vh)d=.14;else if(after>.7*vh)d=lerp(.14,1,smooth(1.2*vh,.1*vh,to));return d}
